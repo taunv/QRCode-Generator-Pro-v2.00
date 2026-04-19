@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Code Generator - DaRo JSC | Professional</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #10b981;
+            --bg-gradient: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            --glass: rgba(255, 255, 255, 0.9);
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            background: var(--bg-gradient);
+            color: #1e293b;
+        }
+
+        .card {
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            padding: 40px;
+            border-radius: 24px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 450px;
+            transition: transform 0.3s ease;
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 25px;
+            font-weight: 800;
+            background: linear-gradient(to right, #6366f1, #a855f7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-size: 28px;
+        }
+
+        .input-group { margin-bottom: 20px; }
+
+        label {
+            font-size: 13px;
+            font-weight: 700;
+            display: block;
+            margin-bottom: 8px;
+            color: #475569;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            box-sizing: border-box;
+            font-size: 15px;
+            transition: all 0.3s;
+            background: white;
+        }
+
+        input:focus, textarea:focus {
+            border-color: var(--primary);
+            outline: none;
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+        }
+
+        .mode-option {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 15px;
+            padding: 12px;
+            background: rgba(99, 102, 241, 0.05);
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .mode-option input { width: auto; cursor: pointer; }
+
+        .button-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 25px;
+        }
+
+        button {
+            flex: 1;
+            padding: 15px;
+            cursor: pointer;
+            border: none;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 15px;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-generate { background: var(--primary); color: white; }
+        .btn-generate:hover { background: var(--primary-dark); transform: translateY(-2px); }
+
+        .btn-download { background: var(--secondary); color: white; opacity: 0.6; pointer-events: none; }
+        .btn-download.active { opacity: 1; pointer-events: all; }
+        .btn-download:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(16, 185, 129, 0.3); }
+
+        .qr-result {
+            text-align: center;
+            margin-top: 30px;
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        canvas {
+            background: white;
+            padding: 15px;
+            border-radius: 16px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.05);
+            max-width: 100%;
+            height: auto !important;
+        }
+
+        .status-tag {
+            display: inline-block;
+            margin-top: 15px;
+            font-size: 12px;
+            color: #64748b;
+            background: #f1f5f9;
+            padding: 4px 12px;
+            border-radius: 20px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>Tạo Ảnh Mã QR Code - Pro v2.00</h2>
+
+    <div class="input-group">
+        <label>Đường dẫn trang Web (Link)</label>
+        <input type="text" id="url" placeholder="https://daro.vn" value="https://">
+    </div>
+
+    <div class="input-group">
+        <label>Nội dung chú thích</label>
+        <textarea id="desc" rows="2" placeholder="Nhập thông tin nếu cần..."></textarea>
+    </div>
+
+    <label class="mode-option">
+        <input type="checkbox" id="directLink" checked>
+        <span>Tích chọn sẽ Ưu tiên quét nhanh (Tự động mở Link)</span>
+    </label>
+
+    <div class="button-group">
+        <button class="btn-generate" onclick="generateQR()">Tạo Mã QRCode</button>
+        <button class="btn-download" id="downloadBtn" onclick="downloadQR()">Tải Ảnh QRCode</button>
+    </div>
+
+    <div class="qr-result" id="qrResult">
+        <canvas id="qrCanvas"></canvas>
+        <div class="status-tag">QRCode đã được tạo thành công - Phiên bản của DaRo JSC</div>
+    </div>
+</div>
+
+<script>
+// Cấu hình ID Logo từ Google Drive của bạn
+const LOGO_ID = '1FZMNiYDraSTCgUaE8qYoDmYc4rG-dgg9';
+const PROXY_URL = `https://lh3.googleusercontent.com/d/${LOGO_ID}`;
+
+function isValidURL(string) {
+    try {
+        new URL(string);
+        return true;
+    } catch (_) {
+        return false;
+    }
+}
+
+async function generateQR() {
+    const url = document.getElementById("url").value.trim();
+    const desc = document.getElementById("desc").value.trim();
+    const isDirect = document.getElementById("directLink").checked;
+
+    if (!url || url === "https://" || url === "http://") {
+        alert("Vui lòng nhập link website!");
+        return;
+    }
+
+    if (!isValidURL(url)) {
+        alert("Link không hợp lệ!");
+        return;
+    }
+
+    let finalData = isDirect ? url : `Thông tin: ${desc}\nLink: ${url}`;
+    const encodedData = encodeURIComponent(finalData);
+    
+    // Sử dụng API QR Server với ECC = H (High) để bù trừ diện tích logo che khuất
+    const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=${encodedData}&ecc=H&margin=10`;
+
+    const canvas = document.getElementById("qrCanvas");
+    const ctx = canvas.getContext("2d");
+    const resultDiv = document.getElementById("qrResult");
+    const downloadBtn = document.getElementById("downloadBtn");
+
+    try {
+        // Tải mã QR và Logo song song
+        const [qrImg, logoImg] = await Promise.all([
+            loadImage(qrImageUrl),
+            loadImage(PROXY_URL)
+        ]);
+
+        // Cấu hình kích thước Canvas
+        canvas.width = 500;
+        canvas.height = 500;
+
+        // 1. Vẽ mã QR
+        ctx.drawImage(qrImg, 0, 0, 500, 500);
+
+        // 2. Tính toán vẽ Logo ở giữa
+        const logoSize = 110; // Kích thước logo trên QR
+        const x = (canvas.width - logoSize) / 2;
+        const y = (canvas.height - logoSize) / 2;
+
+        // Vẽ một hình nền trắng bo góc nhẹ làm nền cho logo nổi bật
+        ctx.fillStyle = "white";
+        roundRect(ctx, x - 5, y - 5, logoSize + 10, logoSize + 10, 10, true);
+
+        // Vẽ Logo
+        ctx.drawImage(logoImg, x, y, logoSize, logoSize);
+
+        // Hiển thị kết quả
+        resultDiv.style.display = "block";
+        downloadBtn.classList.add('active');
+
+    } catch (e) {
+        alert("Có lỗi xảy ra khi tải Logo. Vui lòng kiểm tra kết nối mạng!");
+        console.error(e);
+    }
+}
+
+// Hàm hỗ trợ vẽ hình chữ nhật bo góc
+function roundRect(ctx, x, y, width, height, radius, fill) {
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.lineTo(x + width - radius, y);
+    ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+    ctx.lineTo(x + width, y + height - radius);
+    ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+    ctx.lineTo(x + radius, y + height);
+    ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+    ctx.lineTo(x, y + radius);
+    ctx.quadraticCurveTo(x, y, x + radius, y);
+    ctx.closePath();
+    if (fill) ctx.fill();
+}
+
+function loadImage(src) {
+    return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = "Anonymous"; // Vượt rào cản CORS để có thể tải ảnh từ Canvas
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = src;
+    });
+}
+
+function downloadQR() {
+    const canvas = document.getElementById("qrCanvas");
+    const link = document.createElement('a');
+    link.download = 'DaRo-QRCode-Professional.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+}
+</script>
+
+</body>
+</html>
